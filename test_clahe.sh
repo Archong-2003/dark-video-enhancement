@@ -4,6 +4,12 @@ set -uo pipefail
 
 # Run from VS Code CMD with: bash test_clahe.sh
 # These values are the main test configuration.
+DENOISE_ENABLED="true"
+DENOISE_TEMPORAL_WINDOW="3"
+DENOISE_H="5"
+DENOISE_H_COLOR="7"
+DENOISE_TEMPLATE_WINDOW="7"
+DENOISE_SEARCH_WINDOW="15"
 GAMMA="0.6"
 CLIP_LIMIT="2.0"
 TILE_GRID_WIDTH="8"
@@ -48,6 +54,17 @@ mkdir -p "${VIDEO_OUTPUT_DIR}"
   echo "timestamp=${TIMESTAMP}"
   echo "input_dir=${INPUT_DIR}"
   echo "run_dir=${RUN_DIR}"
+  echo "denoise_enabled=${DENOISE_ENABLED}"
+  if [[ "${DENOISE_ENABLED}" == "true" ]]; then
+    echo "denoise_algorithm=opencv_multi_frame_colored_nlm"
+  else
+    echo "denoise_algorithm=none"
+  fi
+  echo "denoise_temporal_window=${DENOISE_TEMPORAL_WINDOW}"
+  echo "denoise_h=${DENOISE_H}"
+  echo "denoise_h_color=${DENOISE_H_COLOR}"
+  echo "denoise_template_window=${DENOISE_TEMPLATE_WINDOW}"
+  echo "denoise_search_window=${DENOISE_SEARCH_WINDOW}"
   echo "gamma=${GAMMA}"
   echo "clip_limit=${CLIP_LIMIT}"
   echo "tile_grid_size=${TILE_GRID_WIDTH}x${TILE_GRID_HEIGHT}"
@@ -59,6 +76,8 @@ mkdir -p "${VIDEO_OUTPUT_DIR}"
 } > "${CONFIG_FILE}"
 
 echo "Run directory: ${RUN_DIR}" | tee -a "${RUN_LOG}"
+echo "Denoising enabled: ${DENOISE_ENABLED}" | tee -a "${RUN_LOG}"
+echo "NLM: temporalWindow=${DENOISE_TEMPORAL_WINDOW}, h=${DENOISE_H}, hColor=${DENOISE_H_COLOR}, templateWindow=${DENOISE_TEMPLATE_WINDOW}, searchWindow=${DENOISE_SEARCH_WINDOW}" | tee -a "${RUN_LOG}"
 echo "Gamma: ${GAMMA}" | tee -a "${RUN_LOG}"
 echo "CLAHE: clipLimit=${CLIP_LIMIT}, tileGridSize=${TILE_GRID_WIDTH}x${TILE_GRID_HEIGHT}" | tee -a "${RUN_LOG}"
 echo "Processing backend: OpenCV CPU" | tee -a "${RUN_LOG}"
@@ -94,6 +113,12 @@ for prefix in "${VIDEO_PREFIXES[@]}"; do
     --input "${input_video}" \
     --output "${output_video}" \
     --comparison-output "${comparison_video}" \
+    --denoise-enabled "${DENOISE_ENABLED}" \
+    --denoise-temporal-window "${DENOISE_TEMPORAL_WINDOW}" \
+    --denoise-h "${DENOISE_H}" \
+    --denoise-h-color "${DENOISE_H_COLOR}" \
+    --denoise-template-window "${DENOISE_TEMPLATE_WINDOW}" \
+    --denoise-search-window "${DENOISE_SEARCH_WINDOW}" \
     --gamma "${GAMMA}" \
     --clip-limit "${CLIP_LIMIT}" \
     --tile-grid-size "${TILE_GRID_WIDTH}" "${TILE_GRID_HEIGHT}" \

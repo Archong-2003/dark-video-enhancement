@@ -7,10 +7,21 @@ import argparse
 import json
 import sys
 import time
+from collections import deque
 from pathlib import Path
+from typing import Iterator
 
 import cv2
 import numpy as np
+
+
+def parse_bool(value: str) -> bool:
+    normalized = value.strip().lower()
+    if normalized in {"true", "1", "yes", "on"}:
+        return True
+    if normalized in {"false", "0", "no", "off"}:
+        return False
+    raise argparse.ArgumentTypeError("expected true or false")
 
 
 def parse_args() -> argparse.Namespace:
@@ -24,6 +35,42 @@ def parse_args() -> argparse.Namespace:
         required=True,
         type=Path,
         help="Side-by-side original/enhanced output video path",
+    )
+    parser.add_argument(
+        "--denoise-enabled",
+        type=parse_bool,
+        default=True,
+        help="Enable multi-frame colored NLM before enhancement, default: true",
+    )
+    parser.add_argument(
+        "--denoise-temporal-window",
+        type=int,
+        default=3,
+        help="Odd number of neighboring frames used by NLM, default: 3",
+    )
+    parser.add_argument(
+        "--denoise-h",
+        type=float,
+        default=5.0,
+        help="NLM luminance filtering strength, default: 5.0",
+    )
+    parser.add_argument(
+        "--denoise-h-color",
+        type=float,
+        default=7.0,
+        help="NLM color filtering strength, default: 7.0",
+    )
+    parser.add_argument(
+        "--denoise-template-window",
+        type=int,
+        default=7,
+        help="Odd NLM template patch size, default: 7",
+    )
+    parser.add_argument(
+        "--denoise-search-window",
+        type=int,
+        default=15,
+        help="Odd NLM search area size, default: 15",
     )
     parser.add_argument(
         "--gamma",
@@ -73,6 +120,30 @@ def validate_args(args: argparse.Namespace) -> None:
         raise ValueError(
             "Input, enhanced output, and comparison output paths must be different"
         )
+    if (
+        args.denoise_temporal_window < 3
+        or args.denoise_temporal_window % 2 == 0
+    ):
+        raise ValueError("--denoise-temporal-window must be an odd number >= 3")
+    if args.denoise_h <= 0:
+        raise ValueError("--denoise-h must be greater than 0")
+    if args.denoise_h_color <= 0:
+        raise ValueError("--denoise-h-color must be greater than 0")
+    if (
+        args.denoise_template_window <= 0
+        or args.denoise_template_window % 2 == 0
+    ):
+        raise ValueError("--denoise-template-window must be a positive odd number")
+    if (
+        args.denoise_search_window <= 0
+        or args.denoise_search_window % 2 == 0
+    ):
+        raise ValueError("--denoise-search-window must be a positive odd number")
+    if args.denoise_search_window < args.denoise_template_window:
+        raise ValueError(
+            "--denoise-search-window must be at least "
+            "--denoise-template-window"
+        )
     if args.gamma <= 0:
         raise ValueError("--gamma must be greater than 0")
     if args.clip_limit <= 0:
@@ -96,6 +167,80 @@ def enhance_frame(frame: object, clahe: object) -> object:
     enhanced_lightness = clahe.apply(lightness)
     enhanced_lab = cv2.merge((enhanced_lightness, channel_a, channel_b))
     return cv2.cvtColor(enhanced_lab, cv2.COLOR_LAB2BGR)
+
+
+def denoise_frames(
+    capture: cv2.VideoCapture,
+    args: argparse.Namespace,
+) -> Iterator[tuple[object, object]]:
+    success, first_frame = capture.read()
+    if not success:
+        return
+
+    radius = args.denoise_temporal_window // 2
+    frames: deque[object] = deque(
+        [first_frame.copy() for _ in range(radius)],
+        maxlen=args.denoise_temporal_window,
+    )
+    frames.append(first_frame)
+
+    future_frame_count = 0
+    reached_end = False
+    last_frame = first_frame
+    for _ in range(radius):
+        success, frame = capture.read()
+        if success:
+            frames.append(frame)
+            last_frame = frame
+            future_frame_count += 1
+        else:
+            reached_end = True
+            frames.append(last_frame.copy())
+
+    while True:
+        original_frame = frames[radius]
+        denoised_frame = cv2.fastNlMeansDenoisingColoredMulti(
+            list(frames),
+            radius,
+            args.denoise_temporal_window,
+            None,
+            args.denoise_h,
+            args.denoise_h_color,
+            args.denoise_template_window,
+            args.denoise_search_window,
+        )
+        yield original_frame, denoised_frame
+
+        if reached_end:
+            if future_frame_count == 0:
+                break
+            frames.append(last_frame.copy())
+            future_frame_count -= 1
+            continue
+
+        success, frame = capture.read()
+        if success:
+            frames.append(frame)
+            last_frame = frame
+        else:
+            reached_end = True
+            future_frame_count = radius - 1
+            frames.append(last_frame.copy())
+
+
+def source_frames(
+    capture: cv2.VideoCapture,
+    args: argparse.Namespace,
+) -> Iterator[tuple[object, object]]:
+    if args.denoise_enabled:
+        yield from denoise_frames(capture, args)
+        return
+
+    while True:
+        success, frame = capture.read()
+        if not success:
+            break
+        yield frame, frame
 
 
 def enhance_video(args: argparse.Namespace) -> dict[str, object]:
@@ -159,21 +304,29 @@ def enhance_video(args: argparse.Namespace) -> dict[str, object]:
         print("Comparison layout: left=original, right=enhanced")
         print(f"Resolution: {width}x{height}, FPS: {fps:.3f}")
         print("Processing backend: OpenCV CPU")
+        if args.denoise_enabled:
+            print(
+                "Denoising: multi-frame colored NLM, "
+                f"temporalWindow={args.denoise_temporal_window}, "
+                f"h={args.denoise_h}, hColor={args.denoise_h_color}, "
+                f"templateWindow={args.denoise_template_window}, "
+                f"searchWindow={args.denoise_search_window}"
+            )
+        else:
+            print("Denoising: disabled")
         print(f"Gamma correction: gamma={args.gamma}")
         print(
             f"CLAHE: clipLimit={args.clip_limit}, "
             f"tileGridSize={tile_grid_size}"
         )
 
-        while True:
-            success, frame = capture.read()
-            if not success:
-                break
-
-            gamma_corrected_frame = cv2.LUT(frame, gamma_lut)
+        for original_frame, preprocessed_frame in source_frames(capture, args):
+            gamma_corrected_frame = cv2.LUT(preprocessed_frame, gamma_lut)
             enhanced_frame = enhance_frame(gamma_corrected_frame, clahe)
             writer.write(enhanced_frame)
-            comparison_writer.write(cv2.hconcat((frame, enhanced_frame)))
+            comparison_writer.write(
+                cv2.hconcat((original_frame, enhanced_frame))
+            )
             processed_frames += 1
 
             if processed_frames % args.progress_interval == 0:
@@ -197,6 +350,17 @@ def enhance_video(args: argparse.Namespace) -> dict[str, object]:
             "comparison_output": str(args.comparison_output.resolve()),
             "comparison_layout": "left=original,right=enhanced",
             "processing_backend": "opencv_cpu",
+            "denoise_enabled": args.denoise_enabled,
+            "denoise_algorithm": (
+                "opencv_multi_frame_colored_nlm"
+                if args.denoise_enabled
+                else None
+            ),
+            "denoise_temporal_window": args.denoise_temporal_window,
+            "denoise_h": args.denoise_h,
+            "denoise_h_color": args.denoise_h_color,
+            "denoise_template_window": args.denoise_template_window,
+            "denoise_search_window": args.denoise_search_window,
             "gamma": args.gamma,
             "clip_limit": args.clip_limit,
             "tile_grid_size": list(args.tile_grid_size),
