@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import cv2
+import numpy as np
 
 
 def parse_args() -> argparse.Namespace:
@@ -25,16 +26,10 @@ def parse_args() -> argparse.Namespace:
         help="Side-by-side original/enhanced output video path",
     )
     parser.add_argument(
-        "--device",
-        choices=("gpu", "cpu"),
-        default="gpu",
-        help="CLAHE processing device, default: gpu",
-    )
-    parser.add_argument(
-        "--gpu-id",
-        type=int,
-        default=0,
-        help="CUDA device index, default: 0",
+        "--gamma",
+        type=float,
+        default=0.6,
+        help="Gamma correction value; below 1 brightens, default: 0.6",
     )
     parser.add_argument(
         "--clip-limit",
@@ -78,6 +73,8 @@ def validate_args(args: argparse.Namespace) -> None:
         raise ValueError(
             "Input, enhanced output, and comparison output paths must be different"
         )
+    if args.gamma <= 0:
+        raise ValueError("--gamma must be greater than 0")
     if args.clip_limit <= 0:
         raise ValueError("--clip-limit must be greater than 0")
     if any(value <= 0 for value in args.tile_grid_size):
@@ -86,68 +83,19 @@ def validate_args(args: argparse.Namespace) -> None:
         raise ValueError("--codec must contain exactly four characters")
     if args.progress_interval <= 0:
         raise ValueError("--progress-interval must be greater than 0")
-    if args.gpu_id < 0:
-        raise ValueError("--gpu-id must be zero or greater")
 
 
-def create_gpu_clahe(
-    clip_limit: float,
-    tile_grid_size: tuple[int, int],
-    gpu_id: int,
-) -> object:
-    if not hasattr(cv2, "cuda"):
-        raise RuntimeError("This OpenCV build does not expose the CUDA module")
-
-    try:
-        device_count = cv2.cuda.getCudaEnabledDeviceCount()
-    except cv2.error as exc:
-        raise RuntimeError(
-            "This OpenCV build does not have working CUDA support"
-        ) from exc
-
-    if device_count <= 0:
-        raise RuntimeError(
-            "No CUDA-enabled GPU is available to OpenCV. Install a CUDA-enabled "
-            "OpenCV build, or run with --device cpu."
-        )
-    if gpu_id >= device_count:
-        raise RuntimeError(
-            f"CUDA device {gpu_id} does not exist; available device count: "
-            f"{device_count}"
-        )
-    if not hasattr(cv2.cuda, "createCLAHE"):
-        raise RuntimeError(
-            "This OpenCV build has CUDA support but does not expose CUDA CLAHE "
-            "to Python. Install an OpenCV CUDA build with cudaarithm, "
-            "cudaimgproc, and Python bindings."
-        )
-
-    cv2.cuda.setDevice(gpu_id)
-    return cv2.cuda.createCLAHE(
-        clipLimit=clip_limit,
-        tileGridSize=tile_grid_size,
-    )
+def create_gamma_lut(gamma: float) -> object:
+    values = np.arange(256, dtype=np.float32) / 255.0
+    return np.clip(np.power(values, gamma) * 255.0, 0, 255).astype(np.uint8)
 
 
-def enhance_frame_cpu(frame: object, clahe: object) -> object:
+def enhance_frame(frame: object, clahe: object) -> object:
     lab = cv2.cvtColor(frame, cv2.COLOR_BGR2LAB)
     lightness, channel_a, channel_b = cv2.split(lab)
     enhanced_lightness = clahe.apply(lightness)
     enhanced_lab = cv2.merge((enhanced_lightness, channel_a, channel_b))
     return cv2.cvtColor(enhanced_lab, cv2.COLOR_LAB2BGR)
-
-
-def enhance_frame_gpu(frame: object, clahe: object) -> object:
-    gpu_frame = cv2.cuda_GpuMat()
-    gpu_frame.upload(frame)
-    gpu_lab = cv2.cuda.cvtColor(gpu_frame, cv2.COLOR_BGR2LAB)
-    lightness, channel_a, channel_b = cv2.cuda.split(gpu_lab)
-    enhanced_lightness = clahe.apply(lightness)
-    enhanced_lab = cv2.cuda.merge(
-        (enhanced_lightness, channel_a, channel_b)
-    )
-    enhanced_frame = cv2.cuda.cvtColor(enhanced_lab, cv2.COLOR_LAB2BGR)
-    return enhanced_frame.download()
 
 
 def enhance_video(args: argparse.Namespace) -> dict[str, object]:
@@ -172,19 +120,11 @@ def enhance_video(args: argparse.Namespace) -> dict[str, object]:
             raise RuntimeError("Invalid input video frame rate")
 
         tile_grid_size = tuple(args.tile_grid_size)
-        if args.device == "gpu":
-            clahe = create_gpu_clahe(
-                args.clip_limit,
-                tile_grid_size,
-                args.gpu_id,
-            )
-            enhance_frame = enhance_frame_gpu
-        else:
-            clahe = cv2.createCLAHE(
-                clipLimit=args.clip_limit,
-                tileGridSize=tile_grid_size,
-            )
-            enhance_frame = enhance_frame_cpu
+        clahe = cv2.createCLAHE(
+            clipLimit=args.clip_limit,
+            tileGridSize=tile_grid_size,
+        )
+        gamma_lut = create_gamma_lut(args.gamma)
 
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.comparison_output.parent.mkdir(parents=True, exist_ok=True)
@@ -218,9 +158,8 @@ def enhance_video(args: argparse.Namespace) -> dict[str, object]:
         print(f"Comparison output: {args.comparison_output}")
         print("Comparison layout: left=original, right=enhanced")
         print(f"Resolution: {width}x{height}, FPS: {fps:.3f}")
-        print(f"Processing device: {args.device}")
-        if args.device == "gpu":
-            print(f"CUDA device: {args.gpu_id}")
+        print("Processing backend: OpenCV CPU")
+        print(f"Gamma correction: gamma={args.gamma}")
         print(
             f"CLAHE: clipLimit={args.clip_limit}, "
             f"tileGridSize={tile_grid_size}"
@@ -231,7 +170,8 @@ def enhance_video(args: argparse.Namespace) -> dict[str, object]:
             if not success:
                 break
 
-            enhanced_frame = enhance_frame(frame, clahe)
+            gamma_corrected_frame = cv2.LUT(frame, gamma_lut)
+            enhanced_frame = enhance_frame(gamma_corrected_frame, clahe)
             writer.write(enhanced_frame)
             comparison_writer.write(cv2.hconcat((frame, enhanced_frame)))
             processed_frames += 1
@@ -256,8 +196,8 @@ def enhance_video(args: argparse.Namespace) -> dict[str, object]:
             "enhanced_output": str(args.output.resolve()),
             "comparison_output": str(args.comparison_output.resolve()),
             "comparison_layout": "left=original,right=enhanced",
-            "device": args.device,
-            "gpu_id": args.gpu_id if args.device == "gpu" else None,
+            "processing_backend": "opencv_cpu",
+            "gamma": args.gamma,
             "clip_limit": args.clip_limit,
             "tile_grid_size": list(args.tile_grid_size),
             "codec": args.codec,
