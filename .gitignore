@@ -1,0 +1,22 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Local environments
+.venv/
+venv/
+
+# Large/generated media and logs
+data/
+logs/
+outputs/
+output/
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.zip
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
