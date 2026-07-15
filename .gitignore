@@ -4,16 +4,26 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ipynb_checkpoints/
+.eggs/
+*.egg-info/
 
 # Local environments
 .venv/
 venv/
+
+# Nested third-party repositories
+**/.git/
 
 # Large/generated media and logs
 data/
 logs/
 outputs/
 output/
+**/results/
+**/results*/
+**/output/
+**/outputs/
+**/light-effects-output/
 tools/rayneo_meta_alignment.csv
 *.mp4
 *.avi
@@ -31,9 +41,15 @@ tools/rayneo_meta_alignment.csv
 *.ckpt
 *.pkl
 *.npz
+**/pretrain/
+**/pretrained_weights/
+**/snapshots/
+**/snapshots_*/
+**/weights/
 
 # Large/generated document artifacts
 *.pptx
+*.ipynb
 
 # OS/editor noise
 .DS_Store
