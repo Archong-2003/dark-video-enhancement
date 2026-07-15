@@ -14,10 +14,9 @@ import torch
 from model.IAT_main import IAT
 
 
-DEFAULT_INPUT_DIR = Path(
-    r"D:\jingchong\暗视频提亮和画质增强\data\rayneo_meta_comparison_20260625\大光比场景"
-)
-DEFAULT_LOG_ROOT = Path(r"D:\jingchong\暗视频提亮和画质增强\logs")
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_INPUT_DIR = PROJECT_ROOT / "data" / "rayneo_meta_comparison_20260625" / "大光比场景"
+DEFAULT_LOG_ROOT = PROJECT_ROOT / "logs"
 DEFAULT_VIDEOS = [
     "001_VID_20260625_203634_雷鸟.mp4",
     "004_VID_20260625_201623_雷鸟.mp4",

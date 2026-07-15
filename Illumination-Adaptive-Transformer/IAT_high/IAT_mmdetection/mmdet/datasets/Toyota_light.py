@@ -65,7 +65,7 @@ class ToyotaDataset(CustomDataset):
             # print('0000', self.img_prefix)
             # print('1111', img_id)
             filename = img_id + '.png'
-            xml_path = osp.join('/home/czt/DataSets/TYOL_new/Annotations',
+            xml_path = osp.join('data/TYOL_new/Annotations',
                                 f'{img_id}.xml')
             # print(xml_path)
             tree = ET.parse(xml_path)
@@ -93,7 +93,7 @@ class ToyotaDataset(CustomDataset):
                 continue
             if self.filter_empty_gt:  # True
                 img_id = img_info['id']
-                xml_path = osp.join('/home/czt/DataSets/TYOL_new/Annotations',
+                xml_path = osp.join('data/TYOL_new/Annotations',
                                     f'{img_id}.xml')
                 tree = ET.parse(xml_path)
                 root = tree.getroot()
@@ -116,7 +116,7 @@ class ToyotaDataset(CustomDataset):
         """
 
         img_id = self.data_infos[idx]['id']
-        xml_path = osp.join('/home/czt/DataSets/TYOL_new/Annotations',
+        xml_path = osp.join('data/TYOL_new/Annotations',
                             f'{img_id}.xml')
         tree = ET.parse(xml_path)
         root = tree.getroot()
@@ -182,7 +182,7 @@ class ToyotaDataset(CustomDataset):
 
         cat_ids = []
         img_id = self.data_infos[idx]['id']
-        xml_path = osp.join('/home/czt/DataSets/TYOL_new/Annotations',
+        xml_path = osp.join('data/TYOL_new/Annotations',
                             f'{img_id}.xml')
         tree = ET.parse(xml_path)
         root = tree.getroot()

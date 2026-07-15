@@ -21,7 +21,11 @@ from mmseg.utils import collect_env, get_root_logger, setup_multi_processes
 
 def parse_args():
     parser = argparse.ArgumentParser(description='Train a segmentor')
-    parser.add_argument('config', help='train config file path',default='/home/ssh685/bmvc/mmsegmentation-master/configs/deeplabv3plus/deeplabv3plus_r101-d8_1024x1024_80k_ACDC_night.py')
+    parser.add_argument(
+        'config',
+        help='train config file path',
+        default='configs/deeplabv3plus/deeplabv3plus_r101-d8_1024x1024_80k_ACDC_night.py',
+    )
     parser.add_argument('--work-dir', help='the dir to save logs and models')
     parser.add_argument(
         '--load-from', help='the checkpoint file to load weights from')
@@ -232,4 +236,4 @@ def main():
 
 if __name__ == '__main__':
     main()
-#  CUDA_VISIBLE_DEVICES=0,2,3,5  PORT=6508  bash ./tools/dist_train_ACDC_night_deeplabv3.sh /home/ssh685/CV_PROJECT/mmsegmentation-master/configs/mobilenet_v2/deeplabv3_m-v2-d8_512x1024_80k_ACDC_night.py 4
+#  CUDA_VISIBLE_DEVICES=0,2,3,5 PORT=6508 bash ./tools/dist_train_ACDC_night_deeplabv3.sh configs/mobilenet_v2/deeplabv3_m-v2-d8_512x1024_80k_ACDC_night.py 4

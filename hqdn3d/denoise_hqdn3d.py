@@ -14,14 +14,16 @@ from datetime import datetime
 from pathlib import Path
 
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INPUT_DIR = Path(
-    r"D:\jingchong\暗视频提亮和画质增强\logs\大光比场景"
-    r"\clahe_rayneo_high_contrast_no_nlm_20260629_151200\videos"
+    PROJECT_ROOT
+    / "logs"
+    / "大光比场景"
+    / "clahe_rayneo_high_contrast_no_nlm_20260629_151200"
+    / "videos"
 )
-DEFAULT_OUTPUT_ROOT = Path(r"D:\jingchong\暗视频提亮和画质增强\logs\大光比场景")
-DEFAULT_FFMPEG = Path(
-    r"D:\jingchong\download\Miniforge3\envs\dark-video-enhancement\Library\bin\ffmpeg.exe"
-)
+DEFAULT_OUTPUT_ROOT = PROJECT_ROOT / "logs" / "大光比场景"
+DEFAULT_FFMPEG = Path("ffmpeg")
 
 VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".avi"}
 CSV_FIELDS = [

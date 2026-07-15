@@ -57,7 +57,7 @@ def single_gpu_test(model,
                     out_file = osp.join(out_dir, img_meta['ori_filename'])
                 else:
                     out_file = None
-                out_file_only_image = osp.join('/home/czt/DataSets/Exdark/JPEGImages/IMGS_out', img_meta['ori_filename'])
+                out_file_only_image = osp.join('outputs/Exdark/JPEGImages/IMGS_out', img_meta['ori_filename'])
                 #print(img_show.shape)
                 img_show_new = np.stack((img_show[:,:,2], img_show[:,:,1], img_show[:,:,0]),axis=-1)
                 #print(img_show_new.shape)

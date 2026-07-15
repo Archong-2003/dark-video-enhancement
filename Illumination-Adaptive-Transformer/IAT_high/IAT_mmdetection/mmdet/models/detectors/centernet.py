@@ -51,7 +51,7 @@ class CenterNet(SingleStageDetector):
         #print(heat_map_img.shape)
         #print(img_metas[0]['ori_filename'])
 
-        #SAVE_PATH = r'/home/czt/SHOW_dir/HEAT_BSRNet/' + img_metas[0]['ori_filename']
+        #SAVE_PATH = 'outputs/HEAT_BSRNet/' + img_metas[0]['ori_filename']
         #scipy.misc.toimage(heat_map_img).save(SAVE_PATH)
         #plt.imsave(SAVE_PATH, heat_map_img, cmap='gray')
         bbox_results = [

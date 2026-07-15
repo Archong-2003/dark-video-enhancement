@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 
 
-ROOT = Path(r"D:\jingchong\暗视频提亮和画质增强")
+ROOT = Path(__file__).resolve().parents[1]
 INPUT_DIR = ROOT / "data" / "rayneo_meta_comparison_20260625" / "大光比场景"
 RUNS = [
     ROOT / "logs" / "retinexformer_rayneo_high_contrast_lolv2real_20260702_105304",

@@ -117,8 +117,8 @@ class adobe5k_loader(data.Dataset):
 
 if __name__ == "__main__":
     os.environ['CUDA_VISIBLE_DEVICES'] = '3'
-    train_path = '/home/czt/DataSets/five5k_dataset/Inputs_jpg'
-    test_path = '/home/czt/DataSets/five5k_dataset/UPE_testset/Inputs_jpg'
+    train_path = 'data/five5k_dataset/Inputs_jpg'
+    test_path = 'data/five5k_dataset/UPE_testset/Inputs_jpg'
     test_dataset = adobe5k_loader(train_path, mode='train')
     test_loader = torch.utils.data.DataLoader(test_dataset, batch_size=1, shuffle=True, num_workers=1,
                                                pin_memory=True)

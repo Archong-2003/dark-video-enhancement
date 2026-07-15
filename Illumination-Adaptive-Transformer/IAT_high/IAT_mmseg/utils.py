@@ -6,7 +6,7 @@ import time
 
 def generate_img_info_ACDC(ACDC_night_data_dir: str, save_dir: str):
     for root, dirs, _ in os.walk(ACDC_night_data_dir):
-        # root='D:\\iLeaning\\CV\\dataset\\ACDC\\gt\\night'
+        # root='data/ACDC/gt/night'
         # dirs=['train', 'val']
         for sub_dir in dirs:
             # sub_dir='train'
@@ -42,7 +42,7 @@ def edit_gt_label(train_root):
 
 
 if __name__ == '__main__':
-    ACDC_night_data_dir = '/home/ssh685/CV_PROJECT/mmsegmentation-master/data/ACDC_night_1/gt'
-    save_dir = '/home/ssh685/CV_PROJECT/mmsegmentation-master/data/new_gt_labelTrainIds'
+    ACDC_night_data_dir = 'data/ACDC_night_1/gt'
+    save_dir = 'data/new_gt_labelTrainIds'
     generate_img_info_ACDC(ACDC_night_data_dir=ACDC_night_data_dir, save_dir=save_dir)
 

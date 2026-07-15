@@ -1,6 +1,6 @@
 # dataset settings
 dataset_type = 'ACDC_nightDataset'
-data_root = '/home/ssh685/bmvc/mmsegmentation-master/data/DeepLPF'
+data_root = 'data/DeepLPF'
 img_norm_cfg = dict(
     mean=[0.0, 0.0, 0.0], std=[255.0, 255.0, 255.0],
     to_rgb=True)

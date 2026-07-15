@@ -19,7 +19,7 @@ Do you experiment setup here!
 """
 # Dataset directory
 data_name   = 'ExDark'
-data_dir    = '/home/Datasets/ExDark_Dataset/processed/'
+data_dir    = 'data/ExDark_Dataset/processed/'
 # Model name
 model_name  = 'vgg16'
 # Number of classes in the dataset

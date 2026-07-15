@@ -11,11 +11,15 @@ import cv2
 import numpy as np
 
 
-FFMPEG = Path(r"D:\jingchong\download\Miniforge3\envs\dark-video-enhancement\Library\bin\ffmpeg.exe")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+FFMPEG = Path("ffmpeg")
 INPUT_001 = Path(
-    r"D:\jingchong\暗视频提亮和画质增强\logs\大光比场景"
-    r"\clahe_rayneo_high_contrast_no_nlm_20260629_151200\videos"
-    r"\001_VID_20260625_203634_雷鸟_clahe.mp4"
+    PROJECT_ROOT
+    / "logs"
+    / "大光比场景"
+    / "clahe_rayneo_high_contrast_no_nlm_20260629_151200"
+    / "videos"
+    / "001_VID_20260625_203634_雷鸟_clahe.mp4"
 )
 
 

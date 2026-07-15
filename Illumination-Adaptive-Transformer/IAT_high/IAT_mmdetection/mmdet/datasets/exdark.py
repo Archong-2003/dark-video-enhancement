@@ -266,5 +266,5 @@ class ExdarkDataset(CustomDataset):
 '''
 if __name__ == "__main__":
     exdark = ExdarkDataset()
-    exdark.load_annotations(ann_file = '/home/czt/mmdetection/data/Exdark/main/val.txt')
+    exdark.load_annotations(ann_file = 'data/Exdark/main/val.txt')
 '''

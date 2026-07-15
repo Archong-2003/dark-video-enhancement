@@ -57,7 +57,7 @@ class IAT_YOLOV3(SingleStageDetector):
         # print(img_metas)
         # print(img.shape)
         x = self.extract_feat(img)
-        # check_locations(img, img_metas, gt_bboxes, gt_labels, '/home/czt/mmdetection/SHOW/KITTI')
+        # check_locations(img, img_metas, gt_bboxes, gt_labels, 'outputs/SHOW/KITTI')
         losses = self.bbox_head.forward_train(x, img_metas, gt_bboxes,
                                               gt_labels, gt_bboxes_ignore)
         return losses
