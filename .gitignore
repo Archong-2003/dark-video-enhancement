@@ -1,6 +1,9 @@
 # Python cache
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
 
 # Local environments
 .venv/
@@ -11,12 +14,28 @@ data/
 logs/
 outputs/
 output/
+tools/rayneo_meta_alignment.csv
 *.mp4
 *.avi
 *.mov
 *.mkv
 *.zip
+*.tar
+*.tar.gz
+*.rar
+
+# Model weights and binary artifacts
+*.pth
+*.pt
+*.onnx
+*.ckpt
+*.pkl
+*.npz
+
+# Large/generated document artifacts
+*.pptx
 
 # OS/editor noise
 .DS_Store
 Thumbs.db
+.vscode/

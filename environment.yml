@@ -1,0 +1,8 @@
+name: dark-video-enhancement
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - ffmpeg
+  - numpy
+  - opencv

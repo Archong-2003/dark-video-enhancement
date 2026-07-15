@@ -2,7 +2,7 @@
 
 set -uo pipefail
 
-# Run from VS Code CMD with: bash test_clahe.sh
+# Run from the project root with: bash clahe/test_clahe.sh
 # These values are the main test configuration.
 DENOISE_ENABLED="true"
 DENOISE_TEMPORAL_WINDOW="3"
@@ -18,8 +18,9 @@ CODEC="mp4v"
 PROGRESS_INTERVAL="100"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-INPUT_DIR="${INPUT_DIR:-${SCRIPT_DIR}/data}"
-LOGS_ROOT="${LOGS_ROOT:-${SCRIPT_DIR}/logs}"
+PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+INPUT_DIR="${INPUT_DIR:-${PROJECT_DIR}/data}"
+LOGS_ROOT="${LOGS_ROOT:-${PROJECT_DIR}/logs}"
 PYTHON_BIN="${PYTHON_BIN:-python}"
 
 VIDEO_PREFIXES=(
